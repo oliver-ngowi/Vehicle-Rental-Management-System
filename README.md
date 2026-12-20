@@ -61,6 +61,7 @@ npm run dev           # website, dashboard and API on http://localhost:3000  (he
 - **Already had the database before the customer website was added?** Run `npm run db:upgrade` once. It adds the new tables and columns and **keeps all your data**. It runs in one transaction, so if anything fails nothing changes.
 - `npm run db:reset` deletes this app's tables, views and functions (and all their data) and loads them again. The demo data is generated relative to **today**, so a reset always gives current-looking data.
 - `npm run db:setup -- --no-seed` loads the schema only, with no demo data.
+- `npm run db:photos` gives the demo cars their photos and sets each car's colour to the colour in its photo. It keeps all other data and is safe to run more than once. Run it once on a database created before the colours were corrected.
 - Instead of the script, you can load the SQL files by hand in psql or pgAdmin, in order 01 → 02 → 03 → 06.
 
 Settings in `.env.local` (on Vercel: Project → Settings → Environment Variables):
@@ -71,6 +72,7 @@ Settings in `.env.local` (on Vercel: Project → Settings → Environment Variab
 | `JWT_SECRET` | Random string of at least 16 characters used to sign sign-in tokens. **Required.** |
 | `JWT_EXPIRES_IN` / `CUSTOMER_JWT_EXPIRES_IN` | How long staff and customers stay signed in. Default `8h` / `7d`. |
 | `NEXT_PUBLIC_CURRENCY` | ISO currency code for amounts, e.g. `USD`, `KES`, `EUR`. Default `USD`. |
+| `NEXT_PUBLIC_LOCALE` | How money and dates are written, e.g. `en-US` (`$1,250.00`, `Jan 10, 2027`) or `en-GB` (`10 Jan 2027`). Default `en-US`. One fixed value is used everywhere, so the server and every visitor's browser show the same text. |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | Shows one-click demo logins on the sign-in page. **Set it to `false` for a real business.** |
 | `NEXT_PUBLIC_API_URL`, `CORS_ORIGIN` | Not needed: the website calls the API on its own address. Only for hosting the API somewhere else. |
 
@@ -103,9 +105,11 @@ Afterwards, put your local `DATABASE_URL` back if you still want to work against
 - `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` = `true` for a demo you share with others, `false` for real use.
 
 **5. Deploy.** Then check `https://<your-project>.vercel.app/api/health`. It should show `"status":"ok"`.
-- If it says *The server is not configured …*, a variable from step 4 is missing. Add it and redeploy; variables only apply to new deployments.
+- If it says *The server is not configured …*, a variable from step 4 is missing. Add it, then redeploy (*Deployments → ⋯ → Redeploy*). Variables only apply to new deployments.
 
-Every later `git push` to the main branch redeploys automatically.
+**6. Let other people open the link.** By default Vercel protects deployments: anyone who is not signed in to your Vercel team sees a Vercel login page instead of your site. To share the site, open *Settings → Deployment Protection* and turn **Vercel Authentication** off (or set it to protect only preview deployments). Then share the **production domain** shown on the project's *Overview* page, which looks like `https://<project-name>.vercel.app`.
+
+Every later `git push` to the main branch redeploys automatically. If an older Vercel project still points at the removed `frontend/` or `backend/` folder, its builds fail; delete that project under its *Settings → Advanced*.
 
 On Vercel, the sign-in attempt limiter counts attempts in each function instance's memory, so it is weaker than on a single server. Moving it into the database is listed under next steps.
 

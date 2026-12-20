@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { addDays, todayISO } from '@/lib/format';
+import { addDays, todayISO, LOCALE } from '@/lib/format';
 
 const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -57,7 +57,7 @@ export default function AvailabilityCalendar({ busy, from, to, onChange }) {
     onChange(day, null);
   }
 
-  const label = new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const label = new Date(y, m - 1, 1).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
   return (
     <div>
       <div className="s-cal-nav">

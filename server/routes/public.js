@@ -14,7 +14,8 @@ const dateRange = { message: 'The return date must be after the pickup date', pa
 const PUBLIC_VEHICLE = `
   v.VehicleID, v.Make, v.Model, v.ManufacturingYear, v.Colour, v.DailyRate,
   v.Seats, v.Doors, v.Transmission, v.FuelType, v.LuggageCapacity, v.ImageURL,
-  vc.CategoryID, vc.CategoryName, vc.Description AS CategoryDescription`;
+  vc.CategoryID, vc.CategoryName, vc.Description AS CategoryDescription,
+  (v.VehicleStatus = 'Maintenance') AS InWorkshop`;
 
 // GET /public/categories - categories with how many cars and the price range
 router.get('/categories', async (req, res) => {
@@ -109,7 +110,7 @@ router.get('/vehicles', async (req, res) => {
 router.get('/vehicles/:id', async (req, res) => {
   const vId = idParam(req);
   const { rows } = await query(
-    `SELECT ${PUBLIC_VEHICLE}, v.VehicleStatus
+    `SELECT ${PUBLIC_VEHICLE}
        FROM VEHICLE v JOIN VEHICLE_CATEGORY vc ON vc.CategoryID = v.CategoryID
       WHERE v.VehicleID = $1 AND v.VehicleStatus <> 'Inactive'`,
     [vId],
@@ -142,8 +143,7 @@ router.get('/vehicles/:id', async (req, res) => {
       [vId, vehicle.categoryid, vehicle.dailyrate],
     ),
   ]);
-  const { vehiclestatus, ...pub } = vehicle;
-  res.json({ ...pub, inWorkshop: vehiclestatus === 'Maintenance', busy: busy.rows, similar: similar.rows });
+  res.json({ ...vehicle, busy: busy.rows, similar: similar.rows });
 });
 
 // POST /public/quote - price for a car, dates and extras (used by checkout)
@@ -160,12 +160,13 @@ router.post('/quote', async (req, res) => {
     req.body,
   );
   const quote = await buildQuote({ query }, b);
-  const avail = await query('SELECT EXISTS (SELECT 1 FROM fn_available_vehicles($1, $2) a WHERE a.VehicleID = $3) AS ok', [
-    b.pickupDate,
-    b.returnDate,
-    b.vehicleId,
-  ]);
-  res.json({ ...quote, available: avail.rows[0].ok });
+  const avail = await query(
+    `SELECT EXISTS (SELECT 1 FROM fn_available_vehicles($1, $2) a WHERE a.VehicleID = $3) AS ok,
+            (SELECT VehicleStatus = 'Maintenance' FROM VEHICLE WHERE VehicleID = $3) AS in_workshop`,
+    [b.pickupDate, b.returnDate, b.vehicleId],
+  );
+  // inWorkshop lets the checkout say why a car cannot be booked
+  res.json({ ...quote, available: avail.rows[0].ok, inWorkshop: !!avail.rows[0].in_workshop });
 });
 
 module.exports = router;

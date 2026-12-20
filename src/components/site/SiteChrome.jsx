@@ -129,7 +129,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="s-footer-bottom">
-          <span>© {new Date().getFullYear()} Vehicle Rental</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} Vehicle Rental</span>
           <span>Prices are per day. Extras and the full total are shown before you book. <Link href="/photo-credits" style={{ textDecoration: 'underline' }}>Photo credits</Link></span>
         </div>
       </div>

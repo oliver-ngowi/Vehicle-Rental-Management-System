@@ -88,8 +88,10 @@ async function photos() {
   const db = new Client({ connectionString: url });
   await db.connect();
   try {
-    const r = await db.query(sqlFile('06_vehicle_photos.sql'));
-    console.log(`Vehicle photos added: ${r.rowCount} vehicle(s) updated.`);
+    // The file holds two statements: photos, then colours that match the photos
+    const [photosSet, coloursFixed] = [].concat(await db.query(sqlFile('06_vehicle_photos.sql')));
+    console.log(`Vehicle photos added: ${photosSet.rowCount} vehicle(s).`);
+    if (coloursFixed) console.log(`Colours corrected to match the photos: ${coloursFixed.rowCount} vehicle(s).`);
   } finally {
     await db.end();
   }

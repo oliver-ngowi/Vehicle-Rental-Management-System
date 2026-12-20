@@ -1,7 +1,8 @@
 -- =====================================================================
 --  06_vehicle_photos.sql - real photos for the demo fleet
 --
---  Sets VEHICLE.ImageURL to the photos shipped in public/cars/
+--  Sets VEHICLE.ImageURL to the photos shipped in public/cars/, and sets
+--  VEHICLE.Colour to the colour of the car in each photo
 --  (Wikimedia Commons, credits on the website's /photo-credits page).
 --  Only fills vehicles that have no photo yet, so photos set by staff are
 --  kept. Safe to run more than once:  npm run db:photos   (in the project folder)
@@ -30,3 +31,30 @@ UPDATE VEHICLE v
  WHERE lower(v.Make) = lower(p.make)
    AND lower(v.Model) = lower(p.model)
    AND (v.ImageURL IS NULL OR btrim(v.ImageURL) = '');
+
+-- The colour shown on the website (and used by its colour filter) must be
+-- the colour of the car in the photo. Only vehicles still showing one of
+-- these demo photos are changed.
+UPDATE VEHICLE v
+   SET Colour = p.colour
+  FROM (VALUES
+    ('/cars/suzuki-swift.jpg', 'Silver'),
+    ('/cars/volkswagen-polo.jpg', 'Silver'),
+    ('/cars/hyundai-elantra.jpg', 'Grey'),
+    ('/cars/toyota-corolla.jpg', 'White'),
+    ('/cars/mazda-6.jpg', 'Red'),
+    ('/cars/honda-accord.jpg', 'Silver'),
+    ('/cars/subaru-forester.jpg', 'Silver'),
+    ('/cars/nissan-x-trail.jpg', 'Grey'),
+    ('/cars/isuzu-d-max.jpg', 'Orange'),
+    ('/cars/toyota-rav4.jpg', 'Silver'),
+    ('/cars/toyota-hilux.jpg', 'White'),
+    ('/cars/ford-ranger.jpg', 'Yellow'),
+    ('/cars/nissan-nv350.jpg', 'Silver'),
+    ('/cars/toyota-hiace.jpg', 'Silver'),
+    ('/cars/toyota-land-cruiser-prado.jpg', 'White'),
+    ('/cars/bmw-5-series.jpg', 'White'),
+    ('/cars/mercedes-benz-e-class.jpg', 'White')
+  ) AS p(url, colour)
+ WHERE v.ImageURL = p.url
+   AND v.Colour IS DISTINCT FROM p.colour;

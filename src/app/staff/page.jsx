@@ -265,7 +265,7 @@ export default function Home() {
 
       <footer className="site-footer">
         <div className="container between">
-          <span>© {new Date().getFullYear()} Vehicle Rental Management System</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} Vehicle Rental Management System</span>
           <span className="row"><Tags size={14} /> Next.js · Node.js · PostgreSQL</span>
         </div>
       </footer>

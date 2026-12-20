@@ -9,7 +9,7 @@ import { Card, StatCard, ErrorState, SkeletonRows, BookingStatus, Plate, EmptySt
 import { AreaChart, BarChart, Donut } from '@/components/charts';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/lib/providers';
-import { money, moneyCompact, date, num, plural, todayISO } from '@/lib/format';
+import { money, moneyCompact, date, num, plural, todayISO, LOCALE } from '@/lib/format';
 
 function greeting() {
   const h = new Date().getHours();
@@ -51,7 +51,7 @@ export default function DashboardPage() {
     <div className="page">
       <PageHeader
         title={`${greeting()}, ${user.firstName}`}
-        description={`Here is your fleet for ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`}
+        description={`Here is your fleet for ${new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`}
         actions={
           <>
             {can('availability') && (

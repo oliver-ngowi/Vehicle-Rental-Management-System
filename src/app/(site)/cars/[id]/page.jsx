@@ -159,7 +159,7 @@ function CarDetail() {
             {days > 0 && !free && (
               <div className="alert alert-red">
                 <TriangleAlert />
-                <div>{v.inworkshop ? 'This car is in service.' : `Already booked between ${date(from)} and ${date(to)}.`} Pick other dates in the calendar or choose a similar car below.</div>
+                <div>{v.inworkshop ? 'This car is in for a service and can be booked again once it is back. Choose a similar car below.' : `Already booked between ${date(from)} and ${date(to)}. Pick other dates in the calendar or choose a similar car below.`}</div>
               </div>
             )}
             {days > 0 && free && (

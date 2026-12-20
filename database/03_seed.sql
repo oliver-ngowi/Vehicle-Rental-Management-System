@@ -100,22 +100,22 @@ SELECT vc.CategoryID, v.reg, v.make, v.model, v.yr, v.colour, v.rate, v.seats, v
 FROM (VALUES
   ('Sedan',     'ABC 1024', 'Toyota',        'Corolla',      2022, 'White',  45.00, 1,  5, 4, 'Automatic', 'Hybrid', 3),
   ('Sedan',     'ABC 2048', 'Honda',         'Accord',       2023, 'Silver', 55.00, 2,  5, 4, 'Automatic', 'Petrol', 3),
-  ('Sedan',     'ABC 3072', 'Hyundai',       'Elantra',      2021, 'Blue',   42.00, 3,  5, 4, 'Manual',    'Petrol', 3),
+  ('Sedan',     'ABC 3072', 'Hyundai',       'Elantra',      2021, 'Grey',   42.00, 3,  5, 4, 'Manual',    'Petrol', 3),
   ('Sedan',     'ABC 4096', 'Mazda',         '6',            2022, 'Red',    50.00, 4,  5, 4, 'Automatic', 'Petrol', 3),
-  ('SUV',       'SUV 1101', 'Toyota',        'RAV4',         2023, 'Black',  75.00, 5,  5, 5, 'Automatic', 'Hybrid', 4),
+  ('SUV',       'SUV 1101', 'Toyota',        'RAV4',         2023, 'Silver', 75.00, 5,  5, 5, 'Automatic', 'Hybrid', 4),
   ('SUV',       'SUV 1102', 'Nissan',        'X-Trail',      2022, 'Grey',   70.00, 6,  7, 5, 'Automatic', 'Petrol', 4),
   ('SUV',       'SUV 1103', 'Toyota',        'Land Cruiser Prado', 2021, 'White', 120.00, 7, 7, 5, 'Automatic', 'Diesel', 5),
-  ('SUV',       'SUV 1104', 'Subaru',        'Forester',     2022, 'Green',  68.00, 8,  5, 5, 'Automatic', 'Petrol', 4),
-  ('Van',       'VAN 2201', 'Toyota',        'HiAce',        2020, 'White',  90.00, 9, 14, 4, 'Manual',    'Diesel', 8),
+  ('SUV',       'SUV 1104', 'Subaru',        'Forester',     2022, 'Silver', 68.00, 8,  5, 5, 'Automatic', 'Petrol', 4),
+  ('Van',       'VAN 2201', 'Toyota',        'HiAce',        2020, 'Silver', 90.00, 9, 14, 4, 'Manual',    'Diesel', 8),
   ('Van',       'VAN 2202', 'Nissan',        'NV350',        2021, 'Silver', 85.00, 10, 12, 4, 'Manual',   'Diesel', 8),
   ('Pickup',    'PKP 3301', 'Toyota',        'Hilux',        2022, 'White',  80.00, 11, 5, 4, 'Manual',    'Diesel', 6),
-  ('Pickup',    'PKP 3302', 'Ford',          'Ranger',       2023, 'Blue',   82.00, 12, 5, 4, 'Automatic', 'Diesel', 6),
-  ('Pickup',    'PKP 3303', 'Isuzu',         'D-Max',        2020, 'Grey',   72.00, 13, 5, 4, 'Manual',    'Diesel', 6),
-  ('Hatchback', 'HTB 4401', 'Volkswagen',    'Polo',         2022, 'Red',    35.00, 14, 5, 5, 'Manual',    'Petrol', 2),
-  ('Hatchback', 'HTB 4402', 'Suzuki',        'Swift',        2023, 'Yellow', 32.00, 15, 5, 5, 'Automatic', 'Petrol', 2),
+  ('Pickup',    'PKP 3302', 'Ford',          'Ranger',       2023, 'Yellow', 82.00, 12, 5, 4, 'Automatic', 'Diesel', 6),
+  ('Pickup',    'PKP 3303', 'Isuzu',         'D-Max',        2020, 'Orange', 72.00, 13, 5, 4, 'Manual',    'Diesel', 6),
+  ('Hatchback', 'HTB 4401', 'Volkswagen',    'Polo',         2022, 'Silver', 35.00, 14, 5, 5, 'Manual',    'Petrol', 2),
+  ('Hatchback', 'HTB 4402', 'Suzuki',        'Swift',        2023, 'Silver', 32.00, 15, 5, 5, 'Automatic', 'Petrol', 2),
   ('Hatchback', 'HTB 4403', 'Toyota',        'Yaris',        2021, 'White',  34.00, 16, 5, 5, 'Automatic', 'Hybrid', 2),
-  ('Luxury',    'LUX 5501', 'Mercedes-Benz', 'E-Class',      2023, 'Black', 180.00, 17, 5, 4, 'Automatic', 'Petrol', 3),
-  ('Luxury',    'LUX 5502', 'BMW',           '5 Series',     2022, 'Grey',  170.00, 18, 5, 4, 'Automatic', 'Hybrid', 3)
+  ('Luxury',    'LUX 5501', 'Mercedes-Benz', 'E-Class',      2023, 'White', 180.00, 17, 5, 4, 'Automatic', 'Petrol', 3),
+  ('Luxury',    'LUX 5502', 'BMW',           '5 Series',     2022, 'White', 170.00, 18, 5, 4, 'Automatic', 'Hybrid', 3)
 ) AS v(cat, reg, make, model, yr, colour, rate, ord, seats, doors, trans, fuel, bags)
 JOIN VEHICLE_CATEGORY vc ON vc.CategoryName = v.cat
 ORDER BY v.ord;

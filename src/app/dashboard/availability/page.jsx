@@ -8,7 +8,7 @@ import { RequirePermission } from '@/components/AppShell';
 import { PageHeader, Card, Field, Plate, EmptyState, SkeletonRows, ErrorState, StatusBadge } from '@/components/ui';
 import { useApi } from '@/lib/useApi';
 import { useAuth } from '@/lib/providers';
-import { money, date, todayISO, addDays, daysBetween, plural } from '@/lib/format';
+import { money, date, todayISO, addDays, daysBetween, plural, LOCALE } from '@/lib/format';
 
 const DAYS = 14;
 
@@ -52,7 +52,7 @@ function FleetPlanner() {
               const dt = new Date(`${d}T00:00:00`);
               return (
                 <div key={d} className={`tl-head ${d === today ? 'today' : ''}`}>
-                  <span className="dow">{dt.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                  <span className="dow">{dt.toLocaleDateString(LOCALE, { weekday: 'short' })}</span>
                   {dt.getDate()}
                 </div>
               );

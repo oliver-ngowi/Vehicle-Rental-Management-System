@@ -45,7 +45,10 @@ function Checkout() {
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
 
-  // Keep the choices across the sign-in / sign-up detour
+  // Keep the choices across the sign-in / sign-up detour. Saving waits until
+  // the saved choices have been restored; otherwise the first save would
+  // overwrite them with the empty defaults before they are read.
+  const [restored, setRestored] = useState(false);
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORE) || 'null');
@@ -55,10 +58,11 @@ function Checkout() {
         setStep(saved.step || 0);
       }
     } catch { /* ignore */ }
+    setRestored(true);
   }, [vehicleId, from, to]);
   useEffect(() => {
-    if (!done) sessionStorage.setItem(STORE, JSON.stringify({ vehicleId, from, to, plan, qty, step }));
-  }, [vehicleId, from, to, plan, qty, step, done]);
+    if (restored && !done) sessionStorage.setItem(STORE, JSON.stringify({ vehicleId, from, to, plan, qty, step }));
+  }, [restored, vehicleId, from, to, plan, qty, step, done]);
 
   const protection = (extrasList.data || []).filter((x) => x.extratype === 'Protection');
   const addons = (extrasList.data || []).filter((x) => x.extratype !== 'Protection');
@@ -145,7 +149,7 @@ function Checkout() {
 
           {unavailable && (
             <div className="alert alert-red" style={{ marginBottom: 16 }}>
-              <TriangleAlert /><div>This car was just booked by someone else for these dates. <Link href={`/cars?from=${from}&to=${to}`} className="s-link">See cars that are free</Link></div>
+              <TriangleAlert /><div>{quote.inWorkshop ? 'This car is in for a service, so it cannot be booked right now.' : 'This car was just booked by someone else for these dates.'} <Link href={`/cars?from=${from}&to=${to}`} className="s-link">See cars that are free</Link></div>
             </div>
           )}
 

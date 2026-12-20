@@ -1,14 +1,18 @@
 // Display helpers. Money uses NEXT_PUBLIC_CURRENCY (ISO code, default USD).
 const CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || 'USD';
+// One fixed locale, so the server and every visitor's browser format money
+// and dates identically (otherwise React reports a hydration error, e.g.
+// '$0.00' on one side and 'US$0.00' on the other).
+export const LOCALE = process.env.NEXT_PUBLIC_LOCALE || 'en-US';
 
 let moneyFmt;
 try {
-  moneyFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 2 });
+  moneyFmt = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 2 });
 } catch {
-  moneyFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+  moneyFmt = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'USD' });
 }
-const compactFmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: CURRENCY, notation: 'compact', maximumFractionDigits: 1 });
-const numFmt = new Intl.NumberFormat();
+const compactFmt = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, notation: 'compact', maximumFractionDigits: 1 });
+const numFmt = new Intl.NumberFormat(LOCALE);
 
 export const money = (v) => moneyFmt.format(Number(v || 0));
 export const moneyCompact = (v) => {
@@ -21,11 +25,11 @@ export const currencyCode = CURRENCY;
 export function date(iso, opts = {}) {
   if (!iso) return '—';
   const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: opts.noYear ? undefined : 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: opts.noYear ? undefined : 'numeric' });
 }
 export function dateTime(iso) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export function toISO(d) {
