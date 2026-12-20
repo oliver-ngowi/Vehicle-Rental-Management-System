@@ -1,10 +1,10 @@
 -- =====================================================================
 --  06_vehicle_photos.sql - real photos for the demo fleet
 --
---  Sets VEHICLE.ImageURL to the photos shipped in frontend/public/cars/
+--  Sets VEHICLE.ImageURL to the photos shipped in public/cars/
 --  (Wikimedia Commons, credits on the website's /photo-credits page).
 --  Only fills vehicles that have no photo yet, so photos set by staff are
---  kept. Safe to run more than once:  npm run db:photos   (in backend/)
+--  kept. Safe to run more than once:  npm run db:photos   (in the project folder)
 -- =====================================================================
 UPDATE VEHICLE v
    SET ImageURL = p.url

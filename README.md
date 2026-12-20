@@ -2,33 +2,37 @@
 
 A full-stack system for a vehicle rental business. It covers customers and driving licences, the fleet and its categories, staff and roles, bookings, vehicle handover and return, payments, maintenance and reports. It is built from the specification *Vehicle_Rental_Management_System_Detailed.docx*.
 
-It has two sides:
-- **Customer website** at http://localhost:3000. Customers create an account, browse cars in their real colours, choose protection and extras, book online, pay and cancel. See [section 7](#7-customer-website).
-- **Staff dashboard** at http://localhost:3000/login, for the rental desk.
+It is **one project with one address**. Locally that is http://localhost:3000; once deployed it is your Vercel link. It has three parts:
+- **Customer website** at `/`. Customers create an account, browse cars in their real colours, choose protection and extras, book online, pay and cancel. See [section 7](#7-customer-website).
+- **Staff dashboard** at `/login`, for the rental desk.
+- **REST API** at `/api`, used by both.
 
 | Layer | Technology |
 |---|---|
-| Database | **PostgreSQL** (tested on 18; needs 13 or newer) |
-| Backend | **Node.js + JavaScript**: Express 5, `pg`, zod validation, JWT auth, bcrypt |
+| Database | **PostgreSQL** (tested on 18; needs 13 or newer). Locally, or hosted on Neon or Supabase |
+| Backend | **Node.js + JavaScript**: Express 5, `pg`, zod validation, JWT auth, bcrypt. The Express app is served by Next.js at `/api` |
 | Frontend | **Next.js 16 (App Router) + React 19 + plain CSS**. No UI framework: a custom design system in the shadcn/ui style, with light and dark themes |
 
 ```
 vehicle-rental-management-system/
+├── package.json                 one install, one `npm run dev`, one deployment
+├── .env.example                 copy to .env.local (DATABASE_URL, JWT_SECRET …)
 ├── database/
 │   ├── 01_schema.sql            tables, keys, CHECK/UNIQUE/EXCLUDE constraints, indexes
 │   ├── 02_rules_and_views.sql   triggers for cross-table rules, views, availability function
 │   ├── 03_seed.sql              demo data: about 5 months of history plus today's operations
 │   ├── 04_example_queries.sql   the spec's queries A–F, report queries, rule tests
-│   └── 05_upgrade_customer_portal.sql   adds the customer website to an older database
-├── backend/                     REST API on http://localhost:4000/api
-│   ├── scripts/setup-db.js      creates, resets or upgrades the database
-│   └── src/  (config, db, middleware/, routes/, lib/)
-└── frontend/                    Next.js app on http://localhost:3000
-    └── src/
-        ├── app/(site)/          customer website: home, cars, checkout, account
-        ├── app/dashboard/       staff dashboard
-        ├── components/site/     website parts (car illustrations, cards, calendar…)
-        └── lib/                 API client, sessions, formatting, paint colours
+│   ├── 05_upgrade_customer_portal.sql   adds the customer website to an older database
+│   └── 06_vehicle_photos.sql    links the fleet to the photos in public/cars
+├── scripts/setup-db.js          creates, resets or upgrades the database
+├── server/                      the REST API (Express): app.js, config, db, middleware/, routes/, lib/
+├── public/                      static files (car photos)
+└── src/
+    ├── pages/api/[[...path]].js hands every /api/... request to server/app.js
+    ├── app/(site)/              customer website: home, cars, checkout, account
+    ├── app/dashboard/           staff dashboard
+    ├── components/              shared and website components
+    └── lib/                     API client, sessions, formatting, paint colours
 ```
 
 ---
@@ -36,45 +40,74 @@ vehicle-rental-management-system/
 ## 1. Running it
 
 ### Requirements
-- Node.js 18 or newer (20+ recommended)
-- PostgreSQL running locally, plus the password of the `postgres` user (or of any user allowed to create databases)
+- Node.js 20.9 or newer
+- PostgreSQL: either running locally (you need the password of the `postgres` user), or a hosted database (see [Deploying to Vercel](#deploying-to-vercel))
 
-### Backend and database
+### Setup
+All commands run in the project folder (the one with `package.json`).
 ```powershell
-cd backend
-copy .env.example .env
+copy .env.example .env.local
 ```
-Edit `backend/.env`:
+Edit `.env.local`:
 - In `DATABASE_URL`, replace **YOUR_PASSWORD** with your PostgreSQL password.
 - Set `JWT_SECRET` to a long random string. You can generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
 Then run:
 ```powershell
 npm install
-npm run db:setup      # creates vehicle_rental_db and loads schema, rules, views and demo data
-npm run dev           # API on http://localhost:4000  (health check: /api/health)
+npm run db:setup      # creates the database if needed and loads schema, rules, views and demo data
+npm run dev           # website, dashboard and API on http://localhost:3000  (health check: /api/health)
 ```
 - **Already had the database before the customer website was added?** Run `npm run db:upgrade` once. It adds the new tables and columns and **keeps all your data**. It runs in one transaction, so if anything fails nothing changes.
-- `npm run db:reset` drops the database and rebuilds it. The demo data is generated relative to **today**, so a reset always gives current-looking data.
+- `npm run db:reset` deletes this app's tables, views and functions (and all their data) and loads them again. The demo data is generated relative to **today**, so a reset always gives current-looking data.
 - `npm run db:setup -- --no-seed` loads the schema only, with no demo data.
-- Instead of the script, you can load the SQL files by hand in psql or pgAdmin, in order 01 → 02 → 03.
+- Instead of the script, you can load the SQL files by hand in psql or pgAdmin, in order 01 → 02 → 03 → 06.
 
-### Frontend
-```powershell
-cd frontend
-copy .env.example .env.local
-npm install
-npm run dev           # http://localhost:3000
-```
-Settings in `.env.local`:
+Settings in `.env.local` (on Vercel: Project → Settings → Environment Variables):
 
 | Setting | Meaning |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | Address of the API. Default `http://localhost:4000/api`. |
+| `DATABASE_URL` | PostgreSQL connection string. **Required.** |
+| `JWT_SECRET` | Random string of at least 16 characters used to sign sign-in tokens. **Required.** |
+| `JWT_EXPIRES_IN` / `CUSTOMER_JWT_EXPIRES_IN` | How long staff and customers stay signed in. Default `8h` / `7d`. |
 | `NEXT_PUBLIC_CURRENCY` | ISO currency code for amounts, e.g. `USD`, `KES`, `EUR`. Default `USD`. |
-| `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | Shows one-click demo logins on the sign-in page. **Set it to `false` in production.** |
+| `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | Shows one-click demo logins on the sign-in page. **Set it to `false` for a real business.** |
+| `NEXT_PUBLIC_API_URL`, `CORS_ORIGIN` | Not needed: the website calls the API on its own address. Only for hosting the API somewhere else. |
 
-For production, run `npm run build && npm start` in `frontend`, and `npm start` in `backend`.
+To run the production build on your own machine: `npm run build`, then `npm start`.
+
+### Deploying to Vercel
+The whole system deploys as **one Vercel project with one link**. The pages are served by Next.js, and the API runs as a single Vercel Function at `/api`.
+
+**1. Create a hosted PostgreSQL database.** Vercel cannot reach the PostgreSQL on your computer.
+- **Neon** is the easiest: in Vercel, open *Storage → Create Database → Neon* (free plan), or sign up at neon.tech.
+- **Supabase** also works.
+- Copy two connection strings:
+  - the **pooled** one; on Neon its host contains `-pooler`
+  - the **direct** one (without `-pooler`)
+
+**2. Load the tables and demo data into it, once, from your computer.** In `.env.local`, temporarily set `DATABASE_URL` to the **direct** connection string, then run:
+```powershell
+npm run db:setup
+```
+Afterwards, put your local `DATABASE_URL` back if you still want to work against your local database.
+
+**3. Push the code to GitHub.** Then in Vercel choose *Add New → Project* and import the repository.
+- Keep **Root Directory** at the top of the repository (`./`). There is no frontend or backend folder any more.
+- Vercel detects **Next.js** by itself; leave the build settings as they are.
+
+**4. Add the environment variables** before the first deploy, in *Environment Variables*:
+- `DATABASE_URL` = the **pooled** connection string. If you created the database through Vercel Storage this is already set.
+- `JWT_SECRET` = a new long random string (do not reuse your local one).
+- `NEXT_PUBLIC_CURRENCY` = e.g. `USD`.
+- `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` = `true` for a demo you share with others, `false` for real use.
+
+**5. Deploy.** Then check `https://<your-project>.vercel.app/api/health`. It should show `"status":"ok"`.
+- If it says *The server is not configured …*, a variable from step 4 is missing. Add it and redeploy; variables only apply to new deployments.
+
+Every later `git push` to the main branch redeploys automatically.
+
+On Vercel, the sign-in attempt limiter counts attempts in each function instance's memory, so it is weaker than on a single server. Moving it into the database is listed under next steps.
 
 ### Demo accounts (password `Password123!`)
 | Role | Email |
@@ -252,7 +285,8 @@ These are common in commercial rental systems but are beyond the specification:
 - **Hourly or weekly rates** and seasonal pricing.
 - **Multiple branches** for pickup and return locations.
 - **Audit log** recording who changed what and when.
-- Sessions in **httpOnly cookies** instead of `localStorage`, plus HTTPS and a strict `CORS_ORIGIN` in production.
+- Sessions in **httpOnly cookies** instead of `localStorage`. This is now simple, because the website and API share one address.
+- Sign-in attempt limiter stored in the database, so it holds across all Vercel function instances.
 - Email or SMS reminders for pickups and overdue returns, and email verification / password reset for customer accounts.
 - A real card or mobile-money payment gateway (today customers report payments and the cashier confirms them).
 - Automated tests (API integration tests against a throw-away database) and database migrations (e.g. node-pg-migrate) for future schema changes.
@@ -305,4 +339,4 @@ All changes are in `01_schema.sql`, `02_rules_and_views.sql` and `03_seed.sql`. 
 | Staff additions | `GET/POST /extras`, `PUT /extras/:id` (Administrator edits), `PUT/PATCH /customers/:id/online-access`, `GET /bookings?channel=Online` |
 
 ### Adding real photos
-Edit a vehicle on the **Vehicles** page and fill in **Photo address**: either a full `https://…` link, or put an image in `frontend/public/images/` and enter `/images/your-file.jpg`. Without a photo, customers see the illustration in the car's colour.
+Edit a vehicle on the **Vehicles** page and fill in **Photo address**: either a full `https://…` link, or put an image in `public/images/` and enter `/images/your-file.jpg`. On Vercel, a new file in `public/` appears after the next deploy. Without a photo, customers see the illustration in the car's colour.

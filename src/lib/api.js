@@ -1,7 +1,9 @@
 // Thin fetch wrapper around the Express API.
 // Staff (dashboard) and customers (website) have separate sessions, so a
 // staff member can test the customer site in the same browser.
-const BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
+// The API is served by this same Next.js app (src/pages/api), so by default
+// it is called on the site's own address.
+const BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(status, message, details) {
@@ -35,7 +37,7 @@ function createClient(tokenKey, unauthorizedEvent, loginPaths) {
     try {
       res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
     } catch {
-      throw new ApiError(0, `Cannot reach the API at ${BASE}. Is the backend running?`);
+      throw new ApiError(0, "Cannot reach the server. Check your internet connection and try again.");
     }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => ({}));

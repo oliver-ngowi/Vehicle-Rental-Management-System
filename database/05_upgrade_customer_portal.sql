@@ -6,7 +6,7 @@
 --  without losing any data. A new database does not need this file:
 --  01_schema.sql and 03_seed.sql already contain everything below.
 --
---  Run with:  npm run db:upgrade   (in backend/)
+--  Run with:  npm run db:upgrade   (in the project folder)
 --  The script runs this file and then 02_rules_and_views.sql (new
 --  trigger, views whose totals include extras) in ONE transaction:
 --  if anything fails, nothing is changed.

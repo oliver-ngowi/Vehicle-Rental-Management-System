@@ -11,9 +11,18 @@ const { ROLES } = require('./lib/roles');
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: config.corsOrigin }));
+// Same address as the website, so CORS is off unless CORS_ORIGIN is set
+if (config.corsOrigin) app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
-if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
+if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
+
+// A missing setting gets a clear answer instead of a crash
+app.use('/api', (req, res, next) => {
+  const problems = config.configProblems();
+  if (problems.length === 0) return next();
+  console.error('API not configured:', problems.join(' '));
+  res.status(500).json({ error: `The server is not configured: ${problems.join(' ')} See .env.example.` });
+});
 
 app.get('/api/health', async (req, res) => {
   const { rows } = await query('SELECT now() AS time, current_database() AS database');

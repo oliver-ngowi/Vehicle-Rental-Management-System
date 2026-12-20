@@ -1,4 +1,4 @@
-// Mirrors backend/src/lib/roles.js and section 3 of the specification.
+// Mirrors server/lib/roles.js and section 3 of the specification.
 export const ROLES = {
   ADMIN: 'Administrator',
   OFFICER: 'Rental Officer',

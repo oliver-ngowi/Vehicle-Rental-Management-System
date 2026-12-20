@@ -8,9 +8,24 @@ types.setTypeParser(1082, (v) => v);
 types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v)));
 types.setTypeParser(20, (v) => (v === null ? null : parseInt(v, 10)));
 
-const pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
+// On Vercel every function instance has its own pool, so keep each pool small
+// and close idle connections quickly; use the provider's *pooled* connection
+// string there. Locally one long-lived pool is shared.
+const serverless = !!process.env.VERCEL;
 
-pool.on('error', (err) => console.error('Unexpected PostgreSQL pool error', err));
+function createPool() {
+  const pool = new Pool({
+    connectionString: config.databaseUrl,
+    max: serverless ? 3 : 10,
+    idleTimeoutMillis: serverless ? 5000 : 30000,
+  });
+  pool.on('error', (err) => console.error('Unexpected PostgreSQL pool error', err));
+  return pool;
+}
+
+// `next dev` reloads modules when files change; reuse the pool instead of
+// opening a new one each time.
+const pool = globalThis.__vrmsPool || (globalThis.__vrmsPool = createPool());
 
 async function query(text, params) {
   return pool.query(text, params);

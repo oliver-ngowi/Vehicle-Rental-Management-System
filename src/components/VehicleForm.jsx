@@ -107,7 +107,7 @@ export function VehicleFormModal({ open, onClose, onSaved, vehicle }) {
             </select>
           </Field>
           <Field label="Luggage (bags)"><input className="input" type="number" min="0" max="30" value={f.luggageCapacity ?? ''} onChange={set('luggageCapacity')} /></Field>
-          <Field label="Photo address" hint="Optional: https://… or /images/… (a file in frontend/public). Without a photo, customers see an illustration in the car's colour.">
+          <Field label="Photo address" hint="Optional: https://… or /images/… (a file in /public). Without a photo, customers see an illustration in the car's colour.">
             <input className="input" value={f.imageUrl || ''} onChange={set('imageUrl')} maxLength={500} placeholder="https://…" />
           </Field>
         </div>
