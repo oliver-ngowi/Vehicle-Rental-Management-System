@@ -15,7 +15,16 @@
 -- [ADDITION] btree_gist lets an EXCLUDE constraint combine "=" on an
 -- integer with "&&" (overlaps) on a date range. Used for the
 -- double-booking guard the document suggests in section 12.
-CREATE EXTENSION IF NOT EXISTS btree_gist;
+-- Hosted platforms such as Supabase keep extensions in an "extensions"
+-- schema; elsewhere it goes in the default schema.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
+        CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
+    ELSE
+        CREATE EXTENSION IF NOT EXISTS btree_gist;
+    END IF;
+END $$;
 
 -- ---------------------------------------------------------------------
 -- 1. CUSTOMER - each renter's personal and contact information

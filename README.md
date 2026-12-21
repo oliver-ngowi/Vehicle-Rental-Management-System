@@ -23,7 +23,8 @@ vehicle-rental-management-system/
 │   ├── 03_seed.sql              demo data: about 5 months of history plus today's operations
 │   ├── 04_example_queries.sql   the spec's queries A–F, report queries, rule tests
 │   ├── 05_upgrade_customer_portal.sql   adds the customer website to an older database
-│   └── 06_vehicle_photos.sql    links the fleet to the photos in public/cars
+│   ├── 06_vehicle_photos.sql    links the fleet to the photos in public/cars
+│   └── 07_lock_api_access.sql   keeps the data away from Supabase's automatic public REST API
 ├── scripts/setup-db.js          creates, resets or upgrades the database
 ├── server/                      the REST API (Express): app.js, config, db, middleware/, routes/, lib/
 ├── public/                      static files (car photos)
@@ -62,13 +63,13 @@ npm run dev           # website, dashboard and API on http://localhost:3000  (he
 - `npm run db:reset` deletes this app's tables, views and functions (and all their data) and loads them again. The demo data is generated relative to **today**, so a reset always gives current-looking data.
 - `npm run db:setup -- --no-seed` loads the schema only, with no demo data.
 - `npm run db:photos` gives the demo cars their photos and sets each car's colour to the colour in its photo. It keeps all other data and is safe to run more than once. Run it once on a database created before the colours were corrected.
-- Instead of the script, you can load the SQL files by hand in psql or pgAdmin, in order 01 → 02 → 03 → 06.
+- Instead of the script, you can load the SQL files by hand in psql or pgAdmin, in order 01 → 02 → 07 → 03 → 06.
 
 Settings in `.env.local` (on Vercel: Project → Settings → Environment Variables):
 
 | Setting | Meaning |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string. **Required.** |
+| `DATABASE_URL` | PostgreSQL connection string. **Required** (or `POSTGRES_URL`, which Vercel's Supabase and Neon integrations set for you). `sslmode=require` connections are encrypted; the app adds `uselibpqcompat=true` so Supabase's certificate is accepted. |
 | `JWT_SECRET` | Random string of at least 16 characters used to sign sign-in tokens. **Required.** |
 | `JWT_EXPIRES_IN` / `CUSTOMER_JWT_EXPIRES_IN` | How long staff and customers stay signed in. Default `8h` / `7d`. |
 | `NEXT_PUBLIC_CURRENCY` | ISO currency code for amounts, e.g. `USD`, `KES`, `EUR`. Default `USD`. |
@@ -83,7 +84,7 @@ The whole system deploys as **one Vercel project with one link**. The pages are 
 
 **1. Create a hosted PostgreSQL database.** Vercel cannot reach the PostgreSQL on your computer.
 - **Neon** is the easiest: in Vercel, open *Storage → Create Database → Neon* (free plan), or sign up at neon.tech.
-- **Supabase** also works.
+- **Supabase** works as well: see [Using Supabase](#using-supabase) below.
 - Copy two connection strings:
   - the **pooled** one; on Neon its host contains `-pooler`
   - the **direct** one (without `-pooler`)
@@ -99,10 +100,19 @@ Afterwards, put your local `DATABASE_URL` back if you still want to work against
 - Vercel detects **Next.js** by itself; leave the build settings as they are.
 
 **4. Add the environment variables** before the first deploy, in *Environment Variables*:
-- `DATABASE_URL` = the **pooled** connection string. If you created the database through Vercel Storage this is already set.
+- `DATABASE_URL` = the **pooled** connection string. If you connected the database through Vercel Storage / Integrations, `POSTGRES_URL` is already set and is used automatically.
 - `JWT_SECRET` = a new long random string (do not reuse your local one).
 - `NEXT_PUBLIC_CURRENCY` = e.g. `USD`.
 - `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` = `true` for a demo you share with others, `false` for real use.
+
+#### Using Supabase
+The tables, rules, views and demo data can be loaded in either of two ways:
+- with the **Supabase SQL editor** or Supabase MCP: run the files in `database/` in the order 01 → 02 → 07 → 03 → 06, or
+- from your computer with `npm run db:setup`, with `DATABASE_URL` set to the **Session pooler** connection string (*Project → Connect*). The direct `db.<ref>.supabase.co` address only works over IPv6, which many home networks and Vercel do not have.
+
+For Vercel, use the **Transaction pooler** connection string (port `6543`) as `DATABASE_URL`, with your database password filled in. If you linked Supabase through Vercel's integration, `POSTGRES_URL` already holds it. In both cases also set `JWT_SECRET` yourself.
+
+**Why `07_lock_api_access.sql` matters on Supabase.** Supabase publishes everything in the `public` schema through an automatic REST API that browsers can call with the project's public (anon) key. The app does not use that API: it connects to PostgreSQL directly as the owner of the tables. File 07 therefore turns on Row Level Security with no policies on every table, makes the views respect it, and removes the API roles' rights on tables, views and functions. Without it, anyone with the public key could read customers, licences and password hashes. Supabase's security advisor afterwards shows only the informational note *RLS enabled, no policy*, which is intended.
 
 **5. Deploy.** Then check `https://<your-project>.vercel.app/api/health`. It should show `"status":"ok"`.
 - If it says *The server is not configured …*, a variable from step 4 is missing. Add it, then redeploy (*Deployments → ⋯ → Redeploy*). Variables only apply to new deployments.

@@ -1,7 +1,7 @@
 /**
  * Prepares the PostgreSQL database named in DATABASE_URL (from .env.local or
  * .env) by running the SQL files in /database:
- *   01_schema.sql, 02_rules_and_views.sql, 03_seed.sql, 06_vehicle_photos.sql
+ *   01_schema.sql, 02_rules_and_views.sql, 07_lock_api_access.sql, 03_seed.sql, 06_vehicle_photos.sql
  *
  * Works with a local PostgreSQL and with hosted ones (Neon, Supabase ...):
  * the database is created only if it does not exist yet and the user may
@@ -19,12 +19,13 @@ const root = path.join(__dirname, '..');
 // Same files Next.js reads; the first one that sets a variable wins
 require('dotenv').config({ quiet: true, path: [path.join(root, '.env.local'), path.join(root, '.env')] });
 const { Client } = require('pg');
+const { databaseUrl } = require('../server/dbUrl');
 
 const reset = process.argv.includes('--reset');
 const seed = !process.argv.includes('--no-seed');
-const url = process.env.DATABASE_URL;
+const url = databaseUrl();
 if (!url) {
-  console.error('DATABASE_URL is not set. Copy .env.example to .env.local and fill it in.');
+  console.error('DATABASE_URL (or POSTGRES_URL) is not set. Copy .env.example to .env.local and fill it in.');
   process.exit(1);
 }
 
@@ -71,6 +72,7 @@ async function upgrade() {
       await db.query(sqlFile('05_upgrade_customer_portal.sql'));
       await db.query(sqlFile('02_rules_and_views.sql'));
       await db.query(sqlFile('06_vehicle_photos.sql'));
+      await db.query(sqlFile('07_lock_api_access.sql'));
       await db.query('COMMIT');
     } catch (err) {
       await db.query('ROLLBACK');
@@ -147,7 +149,8 @@ async function main() {
       console.log('Tables already exist. Run "npm run db:reset" to rebuild them (this deletes all data).');
       return;
     }
-    const files = ['01_schema.sql', '02_rules_and_views.sql', ...(seed ? ['03_seed.sql', '06_vehicle_photos.sql'] : [])];
+    // 07 keeps the data away from hosted platforms' automatic REST APIs (Supabase)
+    const files = ['01_schema.sql', '02_rules_and_views.sql', '07_lock_api_access.sql', ...(seed ? ['03_seed.sql', '06_vehicle_photos.sql'] : [])];
     for (const f of files) {
       process.stdout.write(`Running ${f} ... `);
       await db.query(sqlFile(f));

@@ -1,8 +1,11 @@
 // Settings come from environment variables. Next.js loads .env.local (and
 // .env) automatically; on Vercel they are set under Project → Settings →
 // Environment Variables.
+const { databaseUrl } = require('./dbUrl');
+
 const config = {
-  databaseUrl: process.env.DATABASE_URL,
+  // DATABASE_URL, or POSTGRES_URL from Vercel's Supabase/Neon integration
+  databaseUrl: databaseUrl(),
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   // Customers stay signed in on the website longer than staff at the desk
@@ -17,7 +20,7 @@ const config = {
 /** Returns a list of what is missing, so the API can explain it instead of crashing. */
 function configProblems() {
   const problems = [];
-  if (!config.databaseUrl) problems.push('DATABASE_URL is not set.');
+  if (!config.databaseUrl) problems.push('DATABASE_URL (or POSTGRES_URL) is not set.');
   if (!config.jwtSecret || config.jwtSecret.length < 16) {
     problems.push('JWT_SECRET must be a random string of at least 16 characters.');
   }
